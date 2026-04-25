@@ -1,4 +1,10 @@
 <h2>Login</h2>
 
-<input [(ngModel)]="email" placeholder="Enter email">
-<button (click)="login()">Login</button>
+<form (ngSubmit)="login()">
+  <input [(ngModel)]="email" name="email" placeholder="Enter email" type="email">
+  <button type="submit" [disabled]="isLoading">{{ isLoading ? 'Logging in...' : 'Login' }}</button>
+</form>
+
+@if (errorMessage) {
+  <p>{{ errorMessage }}</p>
+}

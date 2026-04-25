@@ -1,1 +1,108 @@
-<p>bug-list works!</p>
+<main class="bug-page">
+  <header class="page-header">
+    <div>
+      <h1>Bug Tracker</h1>
+      <p>{{ bugs.length }} bugs</p>
+    </div>
+    <button type="button" class="ghost-button" (click)="logout()">Logout</button>
+  </header>
+
+  <section class="bug-form-panel">
+    <h2>{{ isEditing ? 'Update Bug' : 'Create Bug' }}</h2>
+
+    <form class="bug-form" (ngSubmit)="saveBug()">
+      <label>
+        Title
+        <input [(ngModel)]="formModel.title" name="title" placeholder="Bug title" required>
+      </label>
+
+      <label>
+        Description
+        <textarea [(ngModel)]="formModel.description" name="description" placeholder="Detailed description" required></textarea>
+      </label>
+
+      <label>
+        Priority
+        <select [(ngModel)]="formModel.priority" name="priority">
+          @for (priority of priorities; track priority) {
+            <option [value]="priority">{{ priority }}</option>
+          }
+        </select>
+      </label>
+
+      @if (isEditing) {
+        <label>
+          Status
+          <select [(ngModel)]="formModel.status" name="status">
+            @for (status of statuses; track status) {
+              <option [value]="status">{{ status }}</option>
+            }
+          </select>
+        </label>
+      }
+
+      <div class="form-actions">
+        <button type="submit" [disabled]="isSaving">{{ isSaving ? 'Saving...' : (isEditing ? 'Update' : 'Create') }}</button>
+        @if (isEditing) {
+          <button type="button" class="secondary-button" (click)="cancelEdit()">Cancel</button>
+        }
+      </div>
+    </form>
+  </section>
+
+  @if (errorMessage) {
+    <p class="message error">{{ errorMessage }}</p>
+  }
+
+  @if (successMessage) {
+    <p class="message success">{{ successMessage }}</p>
+  }
+
+  <section class="table-section">
+    @if (isLoading) {
+      <p class="empty-state">Loading bugs...</p>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Title</th>
+              <th>Description</th>
+              <th>Status</th>
+              <th>Priority</th>
+              <th>Created</th>
+              <th>Updated</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (bug of bugs; track bug.id) {
+              <tr>
+                <td>{{ bug.id }}</td>
+                <td>{{ bug.title }}</td>
+                <td>{{ bug.description }}</td>
+                <td><span class="status">{{ bug.status }}</span></td>
+                <td><span class="priority">{{ bug.priority }}</span></td>
+                <td>{{ formatDate(bug.createdAt) }}</td>
+                <td>{{ formatDate(bug.updatedAt) }}</td>
+                <td>
+                  <div class="row-actions">
+                    <button type="button" class="secondary-button" (click)="editBug(bug)">Edit</button>
+                    <button type="button" class="danger-button" [disabled]="deletingBugId === bug.id" (click)="deleteBug(bug)">
+                      {{ deletingBugId === bug.id ? 'Deleting...' : 'Delete' }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="8" class="empty-state">No bugs found.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</main>

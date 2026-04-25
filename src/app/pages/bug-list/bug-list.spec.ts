@@ -1,17 +1,25 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
 
-import { BugList } from './bug-list';
+import { BugListComponent } from './bug-list';
 
 describe('BugList', () => {
-  let component: BugList;
-  let fixture: ComponentFixture<BugList>;
+  let component: BugListComponent;
+  let fixture: ComponentFixture<BugListComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [BugList],
+      imports: [BugListComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([])
+      ]
     }).compileComponents();
 
-    fixture = TestBed.createComponent(BugList);
+    fixture = TestBed.createComponent(BugListComponent);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });
