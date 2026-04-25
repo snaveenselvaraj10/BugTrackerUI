@@ -5,7 +5,12 @@ import { CanActivateFn, Router } from '@angular/router';
 export const authGuard: CanActivateFn = () => {
   const router = inject(Router);
   const platformId = inject(PLATFORM_ID);
-  const token = isPlatformBrowser(platformId) ? localStorage.getItem('token') : null;
+
+  if (!isPlatformBrowser(platformId)) {
+    return true;
+  }
+
+  const token = localStorage.getItem('token');
 
   return token ? true : router.createUrlTree(['/login']);
 };

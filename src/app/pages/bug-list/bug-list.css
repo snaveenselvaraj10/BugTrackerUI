@@ -5,6 +5,7 @@
 }
 
 .page-header,
+.header-actions,
 .form-actions,
 .row-actions {
   display: flex;
@@ -108,6 +109,11 @@ button:disabled {
   color: #027a48;
 }
 
+.info {
+  background: #eef4ff;
+  color: #1849a9;
+}
+
 .table-section {
   margin-top: 18px;
 }
@@ -163,6 +169,7 @@ th {
   }
 
   .page-header,
+  .header-actions,
   .form-actions {
     align-items: stretch;
     flex-direction: column;

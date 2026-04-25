@@ -35,6 +35,7 @@ export class LoginComponent {
 
         if (typeof localStorage !== 'undefined') {
           localStorage.setItem('token', res.token);
+          localStorage.setItem('apikey', res.token);
         }
 
         this.router.navigate(['/bugs']);

@@ -1,9 +1,10 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, Inject, OnInit, PLATFORM_ID } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { finalize } from 'rxjs';
-import { ApiService, Bug, BugPriority, BugStatus, CreateBugRequest, UpdateBugRequest } from '../../services/api';
+import { finalize, timeout } from 'rxjs';
+import { ApiService, Bug, BugStatus } from '../../services/api';
 
 @Component({
   selector: 'app-bug-list',
@@ -15,163 +16,148 @@ import { ApiService, Bug, BugPriority, BugStatus, CreateBugRequest, UpdateBugReq
 export class BugListComponent implements OnInit {
 
   bugs: Bug[] = [];
-  priorities: BugPriority[] = ['Low', 'Medium', 'High'];
   statuses: BugStatus[] = ['Open', 'In Progress', 'Closed'];
-
-  formModel: CreateBugRequest & { status: BugStatus } = this.getEmptyForm();
-  editingBugId: number | null = null;
+  selectedStatuses: Record<number, string> = {};
 
   errorMessage = '';
   successMessage = '';
+  lastLoadMessage = '';
   isLoading = false;
-  isSaving = false;
-  deletingBugId: number | null = null;
+  updatingBugId: number | null = null;
 
-  constructor(private api: ApiService, private router: Router) {}
+  constructor(
+    private api: ApiService,
+    private router: Router,
+    @Inject(PLATFORM_ID) private platformId: object
+  ) {}
 
   ngOnInit() {
-    this.loadBugs();
-  }
-
-  get isEditing() {
-    return this.editingBugId !== null;
+    if (this.isBrowser()) {
+      this.loadBugs();
+    }
   }
 
   logout() {
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem('token');
+      localStorage.removeItem('apikey');
     }
 
     this.router.navigate(['/login']);
   }
 
+  goToCreateBug() {
+    this.router.navigate(['/bugs/new']);
+  }
+
   loadBugs() {
+    if (!this.isBrowser()) {
+      this.isLoading = false;
+      return;
+    }
+
+    if (!this.getAuthToken()) {
+      this.isLoading = false;
+      this.errorMessage = 'Login token is missing. Please login again.';
+      this.router.navigate(['/login']);
+      return;
+    }
+
     this.isLoading = true;
     this.errorMessage = '';
+    this.lastLoadMessage = '';
 
     this.api.getBugs().pipe(
+      timeout(15000),
       finalize(() => {
         this.isLoading = false;
       })
     ).subscribe({
       next: (res) => {
-        this.bugs = res;
+        const bugs = this.normalizeBugResponse(res);
+        this.bugs = bugs;
+        this.lastLoadMessage = `GET /api/Bug returned ${bugs.length} bug(s).`;
+        this.selectedStatuses = bugs.reduce<Record<number, string>>((acc, bug) => {
+          acc[bug.bugId] = bug.status;
+          return acc;
+        }, {});
       },
-      error: () => {
-        this.errorMessage = 'Unable to load bugs.';
+      error: (error: unknown) => {
+        this.errorMessage = this.getErrorMessage(error, 'Unable to load bugs.');
       }
     });
   }
 
-  saveBug() {
-    if (!this.formModel.title.trim() || !this.formModel.description.trim()) {
-      this.errorMessage = 'Title and description are required.';
+  updateStatus(bug: Bug) {
+    if (!this.isBrowser()) {
       return;
     }
 
-    this.isSaving = true;
-    this.errorMessage = '';
-    this.successMessage = '';
+    const status = this.selectedStatuses[bug.bugId];
 
-    const request$ = this.isEditing
-      ? this.api.updateBug(this.editingBugId as number, this.getUpdatePayload())
-      : this.api.createBug(this.getCreatePayload());
-
-    request$.pipe(
-      finalize(() => {
-        this.isSaving = false;
-      })
-    ).subscribe({
-      next: () => {
-        this.successMessage = this.isEditing ? 'Bug updated successfully.' : 'Bug created successfully.';
-        this.resetForm();
-        this.loadBugs();
-      },
-      error: () => {
-        this.errorMessage = this.isEditing ? 'Unable to update bug.' : 'Unable to create bug.';
-      }
-    });
-  }
-
-  editBug(bug: Bug) {
-    this.editingBugId = bug.id;
-    this.errorMessage = '';
-    this.successMessage = '';
-    this.formModel = {
-      title: bug.title,
-      description: bug.description,
-      priority: bug.priority,
-      status: bug.status
-    };
-  }
-
-  cancelEdit() {
-    this.resetForm();
-  }
-
-  deleteBug(bug: Bug) {
-    const confirmed = typeof confirm === 'undefined' || confirm(`Delete bug #${bug.id}?`);
-
-    if (!confirmed) {
+    if (!status) {
+      this.errorMessage = 'Please select a status.';
       return;
     }
 
-    this.deletingBugId = bug.id;
+    this.updatingBugId = bug.bugId;
     this.errorMessage = '';
     this.successMessage = '';
 
-    this.api.deleteBug(bug.id).pipe(
+    this.api.updateBugStatus(bug.bugId, status).pipe(
+      timeout(15000),
       finalize(() => {
-        this.deletingBugId = null;
+        this.updatingBugId = null;
       })
     ).subscribe({
-      next: () => {
-        this.successMessage = 'Bug deleted successfully.';
-        if (this.editingBugId === bug.id) {
-          this.resetForm();
-        }
-        this.loadBugs();
+      next: (message) => {
+        this.successMessage = message || 'Status updated.';
+        this.bugs = this.bugs.map((item) => item.bugId === bug.bugId ? { ...item, status } : item);
       },
-      error: () => {
-        this.errorMessage = 'Unable to delete bug.';
+      error: (error: unknown) => {
+        this.errorMessage = this.getErrorMessage(error, 'Unable to update status.');
       }
     });
   }
 
-  formatDate(value: string) {
-    if (!value) {
-      return '-';
+  private getErrorMessage(error: unknown, fallback: string) {
+    if (error instanceof HttpErrorResponse) {
+      if (error.status === 0) {
+        return `${fallback} API is unreachable, CORS is blocked, or HTTPS certificate is not trusted.`;
+      }
+
+      const backendMessage = typeof error.error === 'string' ? error.error : '';
+      return backendMessage ? `${fallback} ${backendMessage}` : `${fallback} Status: ${error.status}.`;
     }
 
-    return new Date(value).toLocaleString();
+    return `${fallback} Request timed out.`;
   }
 
-  private getCreatePayload(): CreateBugRequest {
-    return {
-      title: this.formModel.title.trim(),
-      description: this.formModel.description.trim(),
-      priority: this.formModel.priority
-    };
+  private normalizeBugResponse(response: unknown): Bug[] {
+    if (Array.isArray(response)) {
+      return response;
+    }
+
+    if (this.hasValuesArray(response)) {
+      return response.$values;
+    }
+
+    this.errorMessage = `Unexpected GET /api/Bug response shape: ${JSON.stringify(response)}`;
+    return [];
   }
 
-  private getUpdatePayload(): UpdateBugRequest {
-    return {
-      ...this.getCreatePayload(),
-      status: this.formModel.status
-    };
+  private hasValuesArray(response: unknown): response is { $values: Bug[] } {
+    return typeof response === 'object'
+      && response !== null
+      && '$values' in response
+      && Array.isArray(response.$values);
   }
 
-  private resetForm() {
-    this.editingBugId = null;
-    this.formModel = this.getEmptyForm();
+  private isBrowser() {
+    return isPlatformBrowser(this.platformId);
   }
 
-  private getEmptyForm(): CreateBugRequest & { status: BugStatus } {
-    return {
-      title: '',
-      description: '',
-      priority: 'Medium',
-      status: 'Open'
-    };
+  private getAuthToken() {
+    return localStorage.getItem('token') || localStorage.getItem('apikey');
   }
 }

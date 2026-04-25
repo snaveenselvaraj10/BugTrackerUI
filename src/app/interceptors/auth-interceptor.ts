@@ -5,9 +5,12 @@ import { HttpInterceptorFn } from '@angular/common/http';
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   const platformId = inject(PLATFORM_ID);
-  const token = isPlatformBrowser(platformId) ? localStorage.getItem('token') : null;
+  const isLoginRequest = req.url.toLowerCase().includes('/auth/login');
+  const token = isPlatformBrowser(platformId)
+    ? localStorage.getItem('token') || localStorage.getItem('apikey')
+    : null;
 
-  if (token) {
+  if (token && !isLoginRequest) {
     req = req.clone({
       setHeaders: {
         Authorization: `Bearer ${token}`

@@ -10,18 +10,26 @@ describe('BugList', () => {
   let fixture: ComponentFixture<BugListComponent>;
 
   beforeEach(async () => {
+    localStorage.setItem('token', 'test-token');
+
     await TestBed.configureTestingModule({
       imports: [BugListComponent],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        provideRouter([])
+        provideRouter([
+          { path: 'login', children: [] }
+        ])
       ]
     }).compileComponents();
 
     fixture = TestBed.createComponent(BugListComponent);
     component = fixture.componentInstance;
     await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    localStorage.removeItem('token');
   });
 
   it('should create', () => {

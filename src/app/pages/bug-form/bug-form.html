@@ -1,1 +1,42 @@
-<p>bug-form works!</p>
+<main class="form-page">
+  <section class="form-panel">
+    <header>
+      <h1>Create Bug</h1>
+      <button type="button" class="secondary-button" (click)="cancel()">Back</button>
+    </header>
+
+    <form class="bug-form" (ngSubmit)="createBug()">
+      <label>
+        Title
+        <input [(ngModel)]="formModel.title" name="title" placeholder="Bug title" required>
+      </label>
+
+      <label>
+        Description
+        <textarea [(ngModel)]="formModel.description" name="description" placeholder="Detailed description" required></textarea>
+      </label>
+
+      <label>
+        Severity
+        <select [(ngModel)]="formModel.severity" name="severity">
+          @for (severity of severities; track severity) {
+            <option [value]="severity">{{ severity }}</option>
+          }
+        </select>
+      </label>
+
+      @if (errorMessage) {
+        <p class="message error">{{ errorMessage }}</p>
+      }
+
+      @if (successMessage) {
+        <p class="message success">{{ successMessage }}</p>
+      }
+
+      <div class="form-actions">
+        <button type="submit" [disabled]="isSaving">{{ isSaving ? 'Creating...' : 'Create Bug' }}</button>
+        <button type="button" class="secondary-button" (click)="cancel()">Cancel</button>
+      </div>
+    </form>
+  </section>
+</main>
