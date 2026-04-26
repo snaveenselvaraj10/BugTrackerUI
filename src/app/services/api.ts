@@ -1,7 +1,7 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 
-export type BugStatus = 'Open' | 'In Progress' | 'Closed' | 'closed';
+export type BugStatus = 'Open' | 'In Progress' | 'Closed';
 export type BugSeverity = 'Low' | 'Medium' | 'High';
 
 export interface LoginRequest {
@@ -55,7 +55,7 @@ export class ApiService {
   }
 
   updateBugStatus(bugId: number, status: string) {
-    return this.http.put(`${this.baseUrl}/Bug/status`, null, {
+    return this.http.put(`${this.baseUrl}/Bug/status`, null ,{
       headers: this.getAuthHeaders(),
       params: { bugId, status },
       responseType: 'text'

@@ -1,6 +1,6 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, Inject, OnInit, PLATFORM_ID } from '@angular/core';
+import { Component, Inject, OnInit, PLATFORM_ID,ChangeDetectorRef  } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { finalize, timeout } from 'rxjs';
@@ -28,6 +28,7 @@ export class BugListComponent implements OnInit {
   constructor(
     private api: ApiService,
     private router: Router,
+    private cdr: ChangeDetectorRef,
     @Inject(PLATFORM_ID) private platformId: object
   ) {}
 
@@ -68,9 +69,11 @@ export class BugListComponent implements OnInit {
     this.lastLoadMessage = '';
 
     this.api.getBugs().pipe(
-      timeout(15000),
+      timeout(20000),
       finalize(() => {
+        console.log('Finalize hit');
         this.isLoading = false;
+        this.cdr.detectChanges();
       })
     ).subscribe({
       next: (res) => {
