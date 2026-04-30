@@ -123,6 +123,33 @@ export class BugListComponent implements OnInit {
     });
   }
 
+  deleteBug(bugId: number) {
+    if (!this.isBrowser()) {
+      return;
+    }
+
+    const confirmDelete = confirm(`Are you sure you want to delete bug ${bugId}?`);
+    if (!confirmDelete) {
+      return;
+    }
+
+    this.errorMessage = '';
+    this.successMessage = '';
+
+    this.api.deleteBug(bugId).pipe(
+      timeout(10000)
+    ).subscribe({
+      next: (message) => {
+        this.successMessage = message || 'Bug deleted successfully.';
+
+        // remove from UI immediately
+        this.bugs = this.bugs.filter(b => b.bugId !== bugId);
+      },
+      error: (error: unknown) => {
+        this.errorMessage = this.getErrorMessage(error, 'Unable to delete bug.');
+      }
+    });
+  }
   private getErrorMessage(error: unknown, fallback: string) {
     if (error instanceof HttpErrorResponse) {
       if (error.status === 0) {

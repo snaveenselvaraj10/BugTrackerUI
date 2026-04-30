@@ -62,6 +62,13 @@ export class ApiService {
     });
   }
 
+   deleteBug(bugId: number) {
+    return this.http.delete(`${this.baseUrl}/Bug/${bugId}`, {
+      headers: this.getAuthHeaders(),
+      responseType: 'text'
+    });
+  }
+
   getOpenBugCount(userId: number) {
     return this.http.get<number>(`${this.baseUrl}/Bug/open-count`, {
       headers: this.getAuthHeaders(),

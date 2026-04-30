@@ -61,6 +61,9 @@
                     <button type="button" class="secondary-button" [disabled]="updatingBugId === bug.bugId" (click)="updateStatus(bug)">
                       {{ updatingBugId === bug.bugId ? 'Saving...' : 'Save' }}
                     </button>
+                    <button type="button" class="danger-button" (click)="deleteBug(bug.bugId)">
+                      Delete
+                    </button>
                   </div>
                 </td>
               </tr>
